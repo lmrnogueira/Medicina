@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WHO ICOPE Screening Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --border: #e0dbd2;
+    --text: #1a1814;
+    --muted: #6b6560;
+    --cognitive: #3d5a8a;
+    --mobility: #c0392b;
+    --nutrition: #2e7d50;
+    --vision: #1a6e8a;
+    --hearing: #4a4a8a;
+    --depression: #b8860b;
+    --positive: #d4edda;
+    --positive-border: #2e7d50;
+    --negative: #f8d7da;
+    --negative-border: #c0392b;
+    --neutral: #e8e4f0;
+    --neutral-border: #4a4a8a;
+  }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: var(--text);
+    color: #fff;
+    padding: 28px 40px 24px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .header-left h1 {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #aaa;
+    margin-bottom: 4px;
+  }
+
+  .header-left h2 {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .header-right {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: #888;
+    text-align: right;
+    line-height: 1.7;
+  }
+
+  .progress-bar {
+    background: #333;
+    height: 4px;
+    width: 100%;
+  }
+
+  .progress-fill {
+    height: 4px;
+    background: linear-gradient(90deg, var(--cognitive), var(--depression));
+    width: 0%;
+    transition: width 0.5s ease;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 24px 60px;
+  }
+
+  .intro-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .intro-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 16px 18px;
+  }
+
+  .intro-card .label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .intro-card .value {
+    font-size: 22px;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text);
+  }
+
+  .intro-card .sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .domain {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+
+  .domain:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.07); }
+
+  .domain-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 22px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .domain-stripe {
+    width: 5px;
+    height: 44px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  .domain-title-group { flex: 1; }
+
+  .domain-title {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .domain-ref {
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    margin-top: 2px;
+  }
+
+  .domain-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-badge {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 20px;
+    border: 1.5px solid transparent;
+  }
+
+  .badge-ok { background: #f0faf3; color: #2e7d50; border-color: #2e7d50; }
+  .badge-warn { background: #fff8e1; color: #b8860b; border-color: #b8860b; }
+  .badge-pending { background: #f3f3f3; color: #888; border-color: #ccc; }
+
+  .chevron {
+    font-size: 14px;
+    color: var(--muted);
+    transition: transform 0.25s ease;
+  }
+  .domain.open .chevron { transform: rotate(180deg); }
+
+  .domain-body {
+    display: none;
+    padding: 20px 22px 22px;
+  }
+  .domain.open .domain-body { display: block; }
+
+  .question {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid #f0ece6;
+  }
+  .question:last-of-type { border-bottom: none; padding-bottom: 0; }
+
+  .q-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 22px;
+    padding-top: 2px;
+  }
+
+  .q-text {
+    flex: 1;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: #2a2720;
+  }
+
+  .q-text em {
+    display: block;
+    font-style: normal;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+  }
+
+  .q-answer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .toggle-group {
+    display: flex;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .toggle-btn {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 14px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+    border-right: 1.5px solid var(--border);
+  }
+  .toggle-btn:last-child { border-right: none; }
+  .toggle-btn.selected-yes { background: var(--positive); color: var(--positive-border); }
+  .toggle-btn.selected-no { background: var(--negative); color: var(--negative-border); }
+
+  .alert {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 4px;
+    border-left: 4px solid;
+    font-size: 12.5px;
+    line-height: 1.5;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .alert-warn {
+    background: #fff8e1;
+    border-color: var(--depression);
+    color: #7a5800;
+  }
+
+  .alert-danger {
+    background: #fef0f0;
+    border-color: var(--mobility);
+    color: #8b1a1a;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .summary-section {
+    margin-top: 36px;
+    background: var(--text);
+    border-radius: 6px;
+    padding: 28px 28px 24px;
+    color: #fff;
+  }
+
+  .summary-title {
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #aaa;
+    margin-bottom: 18px;
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 24px;
+  }
+
+  .summary-item {
+    background: #2a2820;
+    border-radius: 4px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .summary-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .summary-item .name {
+    font-size: 11px;
+    color: #ccc;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    flex: 1;
+  }
+
+  .summary-item .state {
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: #888;
+  }
+
+  .state-triggered { color: #ff9f9f; }
+  .state-clear { color: #82d9a5; }
+
+  .btn-reset {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: none;
+    border: 1.5px solid #555;
+    color: #aaa;
+    border-radius: 4px;
+    padding: 9px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-reset:hover { border-color: #aaa; color: #fff; }
+
+  .btn-print {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: #fff;
+    border: none;
+    color: var(--text);
+    border-radius: 4px;
+    padding: 9px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-left: 10px;
+  }
+  .btn-print:hover { background: #e8e4da; }
+
+  .footer {
+    margin-top: 12px;
+    font-size: 10.5px;
+    color: #666;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 600px) {
+    .intro-bar { grid-template-columns: 1fr 1fr; }
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    header { padding: 20px 20px 18px; }
+    .container { padding: 24px 16px 48px; }
+    .q-answer { flex-direction: column; align-items: flex-end; }
+  }
+
+  @media print {
+    body { background: white; }
+    header { background: #1a1814 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .btn-reset, .btn-print { display: none; }
+    .domain { page-break-inside: avoid; }
+    .domain-body { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>World Health Organization</h1>
+    <h2>ICOPE Screening Tool</h2>
+  </div>
+  <div class="header-right">
+    Integrated Care for<br>Older People<br>— Intrinsic Capacity
+  </div>
+</header>
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<div class="container">
+
+  <div class="intro-bar">
+    <div class="intro-card">
+      <div class="label">Domínios</div>
+      <div class="value">6</div>
+      <div class="sub">Áreas de capacidade intrínseca</div>
+    </div>
+    <div class="intro-card">
+      <div class="label">Respondidos</div>
+      <div class="value" id="answeredCount">0</div>
+      <div class="sub">de <span id="totalQ">9</span> questões</div>
+    </div>
+    <div class="intro-card">
+      <div class="label">Positivos</div>
+      <div class="value" id="triggeredCount">0</div>
+      <div class="sub">domínio(s) a avaliar completamente</div>
+    </div>
+  </div>
+
+  <!-- COGNITIVE -->
+  <div class="domain open" id="dom-cognitive">
+    <div class="domain-header" onclick="toggleDomain('cognitive')">
+      <div class="domain-stripe" style="background:var(--cognitive)"></div>
+      <div class="domain-title-group">
+        <div class="domain-title" style="color:var(--cognitive)">Declínio Cognitivo</div>
+        <div class="domain-ref">Capítulo 4 · Cognitive Decline</div>
+      </div>
+      <div class="domain-status">
+        <span class="status-badge badge-pending" id="badge-cognitive">Pendente</span>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="domain-body">
+      <div class="question">
+        <div class="q-num">1–2</div>
+        <div class="q-text">
+          Memorize três palavras: <strong>flor, porta, arroz</strong>. Orientação: qual é a data de hoje? Onde estamos?
+          <em>Avalia memória imediata e orientação temporo-espacial</em>
+        </div>
+        <div class="q-answer">
+          <div class="toggle-group">
+            <button class="toggle-btn" onclick="answer(this,'cognitive','q1','Correto')">Correto</button>
+            <button class="toggle-btn" onclick="answer(this,'cognitive','q1','Errado')">Errado</button>
+          </div>
+        </div>
+      </div>
+      <div class="question">
+        <div class="q-num">3</div>
+        <div class="q-text">
+          Consegue recordar as três palavras?
+          <em>Avalia memória de evocação</em>
+        </div>
+        <div class="q-answer">
+          <div class="toggle-group">
+            <button class="toggle-btn" onclick="answer(this,'cognitive','q2','Recorda')">Recorda</button>
+            <button class="toggle-btn" onclick="answer(this,'cognitive','q2','Não recorda')">Não recorda</button>
+          </div>
+        </div>
+      </div>
+      <div class="alert alert-danger" id="alert-cognitive">
+        ⚠ <strong>Avaliar completamente:</strong> Falha na orientação ou evocação das três palavras — considerar avaliação neuropsicológica formal (MoCA, MMSE) e excluir causas reversíveis (hipotiroidismo, défice B12, depressão, fármacos).
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBILITY -->
+  <div class="domain" id="dom-mobility">
+    <div class="domain-header" onclick="toggleDomain('mobility')">
+      <div class="domain-stripe" style="background:var(--mobility)"></div>
+      <div class="domain-title-group">
+        <div class="domain-title" style="color:var(--mobility)">Mobilidade Limitada</div>
+        <div class="domain-ref">Capítulo 5 · Limited Mobility</div>
+      </div>
+      <div class="domain-status">
+        <span class="status-badge badge-pending" id="badge-mobility">Pendente</span>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="domain-body">
+      <div class="question">
+        <div class="q-num">—</div>
+        <div class="q-text">
+          Teste de levantar da cadeira: levantar 5 vezes sem uso dos braços. Completou dentro de 14 segundos?
+          <em>Chair rise test — proxy de força e potência muscular dos membros inferiores</em>
+        </div>
+        <div class="q-answer">
+          <div class="toggle-group">
+            <button class="toggle-btn" onclick="answer(this,'mobility','q1','Sim')">Sim (&lt;14s)</button>
+            <button class="toggle-btn" onclick="answer(this,'mobility','q1','Não')">Não</button>
+          </div>
+        </div>
+      </div>
+      <div class="alert alert-danger" id="alert-mobility">
+        ⚠ <strong>Avaliar completamente:</strong> Falha no chair rise test — rastreio de sarcopenia (SARC-F, EWGSOP2), avaliação de risco de queda, SPPB e programa de exercício estruturado.
+      </div>
+    </div>
+  </div>
+
+  <!-- MALNUTRITION -->
+  <div class="domain" id="dom-nutrition">
+    <div class="domain-header" onclick="toggleDomain('nutrition')">
+      <div class="domain-stripe" style="background:var(--nutrition)"></div>
+      <div class="domain-title-group">
+        <div class="domain-title" style="color:var(--nutrition)">Desnutrição</div>
+        <div class="domain-ref">Capítulo 6 · Malnutrition</div>
+      </div>
+      <div class="domain-status">
+        <span class="status-badge badge-pending" id="badge-nutrition">Pendente</span>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="domain-body">
+      <div class="question">
+        <div class="q-num">1</div>
+        <div class="q-text">
+          Perdeu mais de 3 kg de forma não intencional nos últimos 3 meses?
+          <em>Critério de perda ponderal significativa</em>
+        </div>
+        <div class="q-answer">
+          <div class="toggle-group">
+            <button class="toggle-btn" onclick="answer(this,'nutrition','q1','Não')">Não</button>
+            <button class="toggle-btn" onclick="answer(this,'nutrition','q1','Sim')">Sim</button>
+          </div>
+        </div>
+      </div>
+      <div class="question">
+        <div class="q-num">2</div>
+        <div class="q-text">
+          Tem diminuição do apetite?
+          <em>Anorexia como sinal de alerta nutricional</em>
+        </div>
+        <div class="q-answer">
+          <div class="toggle-group">
+            <button class="toggle-btn" onclick="answer(this,'nutrition','q2','Não')">Não</button>
+            <button class="toggle-btn" onclick="answer(this,'nutrition','q2','Sim')">Sim</button>
+          </div>
+        </div>
+      </div>
+      <div class="alert alert-warn" id="alert-nutrition">
+        ⚠ <strong>Avaliar completamente:</strong> Risco nutricional identificado — considerar MNA (Mini Nutritional Assessment), avaliação dietética formal e intervenção nutricional precoce.
+      </div>
+    </div>
+  </div>
+
+  <!-- VISION -->
+  <div class="domain" id="dom-vision">
+    <div class="domain-header" onclick="toggleDomain('vision')">
+      <div class="domain-stripe" style="background:var(--vision)"></div>
+      <div class="domain-title-group">
+        <div class="domain-title" style="color:var(--vision)">Défice Visual</div>
+        <div class="domain-ref">Capítulo 7 · Visual Impairment</div>
+      </div>
+      <div class="domain-status">
+        <span class="status-badge badge-pending" id="badge-vision">Pendente</span>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="domain-body">
+      <div class="question">
+        <div class="q-num">—</div>
+        <div class="q-text">
+          Tem dificuldades visuais? (visão ao longe, leitura, doenças oculares ou tratamento médico em curso — ex: diabetes, HTA)?
+          <em>Rastreio subjetivo de limitação visual funcional</em>
+        </div>
+        <div class="q-answer">
+          <div class="toggle-group">
+            <button class="toggle-btn" onclick="answer(this,'vision','q1','Não')">Não</button>
+            <button class="toggle-btn" onclick="answer(this,'vision','q1','Sim')">Sim</button>
+          </div>
+        </div>
+      </div>
+      <div class="alert alert-warn" id="alert-vision">
+        ⚠ <strong>Avaliar completamente:</strong> Défice visual referido — referenciação a oftalmologia, avaliação de acuidade visual e causas tratáveis (catarata, retinopatia diabética, glaucoma).
+      </div>
+    </div>
+  </div>
+
+  <!-- HEARING -->
+  <div class="domain" id="dom-hearing">
+    <div class="domain-header" onclick="toggleDomain('hearing')">
+      <div class="domain-stripe" style="background:var(--hearing)"></div>
+      <div class="domain-title-group">
+        <div class="domain-title" style="color:var(--hearing)">Perda Auditiva</div>
+        <div class="domain-ref">Capítulo 8 · Hearing Loss</div>
+      </div>
+      <div class="domain-status">
+        <span class="status-badge badge-pending" id="badge-hearing">Pendente</span>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="domain-body">
+      <div class="question">
+        <div class="q-num">—</div>
+        <div class="q-text">
+          Teste de sussurro: ouve sussurros a ≥60 cm? <em>OU</em> Audiometria de rastreio ≤35 dB? <em>OU</em> Teste digital de ruído de dígitos — passou?
+          <em>Qualquer um dos testes positivo constitui rastreio adequado</em>
+        </div>
+        <div class="q-answer">
+          <div class="toggle-group">
+            <button class="toggle-btn" onclick="answer(this,'hearing','q1','Passa')">Passa</button>
+            <button class="toggle-btn" onclick="answer(this,'hearing','q1','Falha')">Falha</button>
+          </div>
+        </div>
+      </div>
+      <div class="alert alert-warn" id="alert-hearing">
+        ⚠ <strong>Avaliar completamente:</strong> Falha no rastreio auditivo — audiograma tonal puro formal, avaliação ORL e considerar amplificação auditiva se indicado.
+      </div>
+    </div>
+  </div>
+
+  <!-- DEPRESSION -->
+  <div class="domain" id="dom-depression">
+    <div class="domain-header" onclick="toggleDomain('depression')">
+      <div class="domain-stripe" style="background:var(--depression)"></div>
+      <div class="domain-title-group">
+        <div class="domain-title" style="color:var(--depression)">Sintomas Depressivos</div>
+        <div class="domain-ref">Capítulo 9 · Depressive Symptoms</div>
+      </div>
+      <div class="domain-status">
+        <span class="status-badge badge-pending" id="badge-depression">Pendente</span>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="domain-body">
+      <div class="question">
+        <div class="q-num">1</div>
+        <div class="q-text">
+          Nas últimas duas semanas, sentiu-se em baixo, deprimido ou sem esperança?
+          <em>PHQ-2, item 1 — humor depressivo</em>
+        </div>
+        <div class="q-answer">
+          <div class="toggle-group">
+            <button class="toggle-btn" onclick="answer(this,'depression','q1','Não')">Não</button>
+            <button class="toggle-btn" onclick="answer(this,'depression','q1','Sim')">Sim</button>
+          </div>
+        </div>
+      </div>
+      <div class="question">
+        <div class="q-num">2</div>
+        <div class="q-text">
+          Nas últimas duas semanas, sentiu pouco interesse ou prazer em fazer as coisas?
+          <em>PHQ-2, item 2 — anedonia</em>
+        </div>
+        <div class="q-answer">
+          <div class="toggle-group">
+            <button class="toggle-btn" onclick="answer(this,'depression','q2','Não')">Não</button>
+            <button class="toggle-btn" onclick="answer(this,'depression','q2','Sim')">Sim</button>
+          </div>
+        </div>
+      </div>
+      <div class="alert alert-warn" id="alert-depression">
+        ⚠ <strong>Avaliar completamente:</strong> Rastreio positivo para depressão — aplicar GDS-15 ou PHQ-9, avaliação do risco de suicídio e considerar referenciação a psiquiatria/psicologia.
+      </div>
+    </div>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="summary-section">
+    <div class="summary-title">Resumo do Rastreio ICOPE</div>
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="summary-dot" style="background:var(--cognitive)"></div>
+        <div class="name">Cognitivo</div>
+        <div class="state" id="sum-cognitive">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-dot" style="background:var(--mobility)"></div>
+        <div class="name">Mobilidade</div>
+        <div class="state" id="sum-mobility">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-dot" style="background:var(--nutrition)"></div>
+        <div class="name">Nutrição</div>
+        <div class="state" id="sum-nutrition">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-dot" style="background:var(--vision)"></div>
+        <div class="name">Visão</div>
+        <div class="state" id="sum-vision">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-dot" style="background:var(--hearing)"></div>
+        <div class="name">Audição</div>
+        <div class="state" id="sum-hearing">—</div>
+      </div>
+      <div class="summary-item">
+        <div class="summary-dot" style="background:var(--depression)"></div>
+        <div class="name">Depressão</div>
+        <div class="state" id="sum-depression">—</div>
+      </div>
+    </div>
+    <button class="btn-reset" onclick="resetAll()">Reiniciar avaliação</button>
+    <button class="btn-print" onclick="window.print()">Imprimir</button>
+    <div class="footer">
+      WHO ICOPE — Integrated Care for Older People · Diretrizes OMS para cuidados comunitários · 2nd ed.<br>
+      Ferramenta de rastreio clínico. Não substitui avaliação clínica formal. Resultados positivos requerem avaliação completa por domínio.
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const state = {
+    cognitive:  { q1: null, q2: null },
+    mobility:   { q1: null },
+    nutrition:  { q1: null, q2: null },
+    vision:     { q1: null },
+    hearing:    { q1: null },
+    depression: { q1: null, q2: null }
+  };
+
+  const triggerRules = {
+    cognitive:  (s) => s.q1 === 'Errado' || s.q2 === 'Não recorda',
+    mobility:   (s) => s.q1 === 'Não',
+    nutrition:  (s) => s.q1 === 'Sim' || s.q2 === 'Sim',
+    vision:     (s) => s.q1 === 'Sim',
+    hearing:    (s) => s.q1 === 'Falha',
+    depression: (s) => s.q1 === 'Sim' || s.q2 === 'Sim',
+  };
+
+  const positiveValues = ['Errado', 'Não recorda', 'Não', 'Sim', 'Falha'];
+
+  function answer(btn, domain, question, value) {
+    state[domain][question] = value;
+    const group = btn.closest('.toggle-group');
+    group.querySelectorAll('.toggle-btn').forEach(b => b.className = 'toggle-btn');
+    btn.classList.add(positiveValues.includes(value) ? 'selected-no' : 'selected-yes');
+    updateDomain(domain);
+    updateSummary();
+  }
+
+  function updateDomain(domain) {
+    const s = state[domain];
+    const triggered = triggerRules[domain](s);
+    const anyAnswered = Object.values(s).some(v => v !== null);
+    const allAnswered = Object.values(s).every(v => v !== null);
+    const badge = document.getElementById('badge-' + domain);
+    const alert = document.getElementById('alert-' + domain);
+
+    if (!anyAnswered) {
+      badge.className = 'status-badge badge-pending';
+      badge.textContent = 'Pendente';
+      alert.style.display = 'none';
+      return;
+    }
+
+    if (triggered) {
+      badge.className = 'status-badge badge-warn';
+      badge.textContent = '⚠ Avaliar';
+      alert.style.display = 'block';
+    } else if (allAnswered) {
+      badge.className = 'status-badge badge-ok';
+      badge.textContent = '✓ Normal';
+      alert.style.display = 'none';
+    } else {
+      badge.className = 'status-badge badge-pending';
+      badge.textContent = 'Em curso';
+      alert.style.display = 'none';
+    }
+  }
+
+  function updateSummary() {
+    let answered = 0, triggered = 0;
+    const total = Object.values(state).reduce((a, s) => a + Object.keys(s).length, 0);
+
+    Object.keys(state).forEach(domain => {
+      const s = state[domain];
+      const vals = Object.values(s);
+      answered += vals.filter(v => v !== null).length;
+      const isTriggered = triggerRules[domain](s);
+      const anyAnswered = vals.some(v => v !== null);
+      const sumEl = document.getElementById('sum-' + domain);
+
+      if (!anyAnswered) {
+        sumEl.textContent = '—';
+        sumEl.className = 'state';
+      } else if (isTriggered) {
+        sumEl.textContent = '⚠ Avaliar';
+        sumEl.className = 'state state-triggered';
+        triggered++;
+      } else {
+        sumEl.textContent = '✓ Normal';
+        sumEl.className = 'state state-clear';
+      }
+    });
+
+    document.getElementById('answeredCount').textContent = answered;
+    document.getElementById('triggeredCount').textContent = triggered;
+    document.getElementById('progressFill').style.width = (answered / total * 100) + '%';
+  }
+
+  function toggleDomain(id) {
+    document.getElementById('dom-' + id).classList.toggle('open');
+  }
+
+  function resetAll() {
+    Object.keys(state).forEach(d => Object.keys(state[d]).forEach(q => state[d][q] = null));
+    document.querySelectorAll('.toggle-btn').forEach(b => b.className = 'toggle-btn');
+    document.querySelectorAll('.alert').forEach(a => a.style.display = 'none');
+    document.querySelectorAll('.status-badge').forEach(b => {
+      b.className = 'status-badge badge-pending';
+      b.textContent = 'Pendente';
+    });
+    document.querySelectorAll('.summary-grid .state').forEach(el => {
+      el.textContent = '—'; el.className = 'state';
+    });
+    document.getElementById('answeredCount').textContent = '0';
+    document.getElementById('triggeredCount').textContent = '0';
+    document.getElementById('progressFill').style.width = '0%';
+  }
+</script>
+</body>
+</html>
